@@ -1,22 +1,6 @@
 import type { Route } from "./+types/zzz";
 import { useState } from "react";
-
-interface GitHubAsset {
-  id: number;
-  name: string;
-  browser_download_url: string;
-  size: number;
-  content_type: string;
-}
-
-interface GitHubRelease {
-  id: number;
-  tag_name: string;
-  name: string;
-  published_at: string;
-  assets: GitHubAsset[];
-  body: string;
-}
+import { fetchReleases, type GitHubRelease } from "~/utils/github";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -25,24 +9,13 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-export async function loader() {
-  const response = await fetch(
-    "https://api.github.com/repos/Z4ee/Pipsi-ZZZ-Releases/releases?per_page=1",
-    {
-      headers: {
-        Accept: "application/vnd.github.v3+json",
-        "User-Agent": "Pipsi-Web",
-      },
-    }
-  );
-  
-  if (!response.ok) {
-    console.error(`GitHub API error: ${response.status} ${response.statusText}`);
-    return { latestRelease: null };
-  }
-  
-  const releases: GitHubRelease[] = await response.json();
-  return { latestRelease: releases[0] || null };
+export async function loader({ context }: Route.LoaderArgs) {
+  const releases = await fetchReleases("Z4ee", "Pipsi-ZZZ-Releases", 1, 1, context.cloudflare.env.GITHUB_TOKEN);
+  return { 
+    latestRelease: releases[0] || null,
+    owner: "Z4ee",
+    repo: "Pipsi-ZZZ-Releases"
+  };
 }
 
 function formatBytes(bytes: number): string {
@@ -62,7 +35,7 @@ function formatDate(dateString: string): string {
 }
 
 export default function ZZZ({ loaderData }: Route.ComponentProps) {
-  const { latestRelease } = loaderData;
+  const { latestRelease, owner, repo } = loaderData;
   
   const [releases, setReleases] = useState<GitHubRelease[]>(
     latestRelease ? [latestRelease] : []
@@ -76,7 +49,7 @@ export default function ZZZ({ loaderData }: Route.ComponentProps) {
     
     try {
       const response = await fetch(
-        `https://api.github.com/repos/Z4ee/Pipsi-ZZZ-Releases/releases?per_page=5&page=${page}`
+        `/api/releases?owner=${owner}&repo=${repo}&perPage=5&page=${page}`
       );
       
       if (!response.ok) {
