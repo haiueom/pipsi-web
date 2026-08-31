@@ -27,11 +27,18 @@ export function meta({}: Route.MetaArgs) {
 
 export async function loader() {
   const response = await fetch(
-    "https://api.github.com/repos/Z4ee/Pipsi-HSR-Releases/releases?per_page=1"
+    "https://api.github.com/repos/Z4ee/Pipsi-HSR-Releases/releases?per_page=1",
+    {
+      headers: {
+        Accept: "application/vnd.github.v3+json",
+        "User-Agent": "Pipsi-Web",
+      },
+    }
   );
   
   if (!response.ok) {
-    throw new Error("Failed to fetch release data");
+    console.error(`GitHub API error: ${response.status} ${response.statusText}`);
+    return { latestRelease: null };
   }
   
   const releases: GitHubRelease[] = await response.json();
