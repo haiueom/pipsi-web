@@ -31,6 +31,7 @@ Note: Dockerfile currently uses npm - needs updating to pnpm.
 - Vite 8
 - TypeScript 5.9
 - Cloudflare Pages (Wrangler)
+- Octokit (GitHub API client)
 
 ## Styling
 Use neobrutalism design style with thick borders (3-4px), offset box shadows, and bold colors.
@@ -50,6 +51,9 @@ Use neobrutalism design style with thick borders (3-4px), offset box shadows, an
 ## Dependencies
 Do not add any dependency without asking first.
 
+**Current dependencies:**
+- `octokit` - GitHub API client for authenticated requests
+
 ## Routes
 Routes are defined in `app/routes.ts` following React Router v8 pattern:
 
@@ -62,6 +66,7 @@ export default [
   route("nte", "routes/nte.tsx"),
   route("gi", "routes/gi.tsx"),
   route("zzz", "routes/zzz.tsx"),
+  route("api/releases", "routes/api.releases.ts"),
 ] satisfies RouteConfig;
 ```
 
@@ -69,15 +74,40 @@ To add a new release page:
 1. Add route entry in `app/routes.ts`
 2. Create new file in `app/routes/[game].tsx`
 3. Copy structure from existing release page
-4. Update GitHub API URL, title, description, and colors
+4. Update owner, repo, title, description, and colors
+
+## Environment & Secrets
+
+### GITHUB_TOKEN (Required)
+GitHub Personal Access Token for authenticated API requests. Required to avoid rate limiting.
+
+**Scope needed:** `public_repo`
+
+**To set locally:** Create `.env.local` with:
+```
+GITHUB_TOKEN=your_token_here
+```
+
+**To set in Cloudflare:**
+```bash
+wrangler secret put GITHUB_TOKEN
+```
 
 ## Release Page Structure
 
 All release pages (`hsr.tsx`, `zzz.tsx`, `gi.tsx`, `nte.tsx`) follow the same pattern:
 
-**1. Loader:** Fetches only the latest release initially (`?per_page=1`)
-**2. Client-side state:** Manages loaded releases, pagination, loading state
-**3. On-demand loading:** "Load Older Versions" button fetches 5 more releases per click
+**1. Loader:** 
+- Uses `fetchReleases()` from `~/utils/github` with `GITHUB_TOKEN`
+- Returns `{ latestRelease, owner, repo }`
+
+**2. Client-side state:** 
+- Manages loaded releases, pagination, loading state
+
+**3. On-demand loading:** 
+- "Load Older Versions" button calls `/api/releases?owner=X&repo=Y&perPage=5&page=N`
+- API route uses Octokit with authentication
+
 **4. Release card layout:**
    - Version badge (yellow) + LATEST badge (green, only on first release)
    - Date (responsive: inline on large screens, below badges on small screens)
@@ -88,3 +118,40 @@ All release pages (`hsr.tsx`, `zzz.tsx`, `gi.tsx`, `nte.tsx`) follow the same pa
 **Responsive patterns:**
 - Download button: Shows only `↓` icon on small screens, `Download ↓` on large screens
 - Date: Inline with badges on large screens, below badges on small screens
+
+## API Routes
+
+### `/api/releases`
+Server-side GitHub API proxy with authentication.
+
+**Query Parameters:**
+- `owner` - GitHub owner/organization (e.g., "Z4ee")
+- `repo` - Repository name (e.g., "Pipsi-HSR-Releases")
+- `perPage` - Number of releases per page (default: 5)
+- `page` - Page number (default: 1)
+
+**Returns:** JSON array of GitHub releases
+
+## Error Pages
+
+Custom neobrutalism error pages defined in `app/root.tsx` ErrorBoundary:
+
+| Status | Background | Message |
+|--------|------------|---------|
+| 404 | `bg-nb-pink` | "Page Not Found" |
+| 500 | `bg-nb-orange` | "Something Went Wrong" |
+
+Both pages have:
+- Large status code (`text-8xl font-black`)
+- Yellow "Back to Home" button
+- Consistent neobrutalism styling
+
+## GitHub Utility
+
+`app/utils/github.ts` provides:
+
+```ts
+fetchReleases(owner, repo, perPage, page, token?): Promise<GitHubRelease[]>
+```
+
+Uses Octokit with GitHub API version `2022-11-28` header.

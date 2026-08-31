@@ -1,109 +1,161 @@
-# Welcome to React Router + Cloudflare Workers!
+# Pipsi Web
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/cloudflare/templates/tree/main/react-router-starter-template)
+A fast, modern release mirror for game mods and tools. Browse and download the latest releases from GitHub with a clean neobrutalism interface.
 
-![React Router Starter Template Preview](https://imagedelivery.net/wSMYJvS3Xw-n339CbDyDIA/bfdc2f85-e5c9-4c92-128b-3a6711249800/public)
-
-<!-- dash-content-start -->
-
-A modern, production-ready template for building full-stack React applications using [React Router](https://reactrouter.com/) and the [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/).
+> [!NOTE]
+> This project mirrors GitHub releases for multiple game tools/mods, providing a centralized download hub with server-side rendering and API rate limit handling.
 
 ## Features
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
-- 🔎 Built-in Observability to monitor your Worker
-<!-- dash-content-end -->
+- **Fast Downloads** - Direct links to GitHub assets, no redirects or waiting
+- **Always Updated** - Fetches the latest releases automatically
+- **On-Demand Loading** - Load older versions progressively
+- **Neobrutalism Design** - Bold, colorful UI with thick borders and offset shadows
+- **Rate Limit Handling** - Uses Octokit with authentication for reliable API access
+- **Custom Error Pages** - Styled 404 and 500 pages
+
+## Project Structure
+
+```
+/
+├── /hsr      # Honkai: Star Rail releases
+├── /zzz      # Zenless Zone Zero releases
+├── /gi       # Genshin Impact releases
+├── /nte      # Neverness to Everness releases
+└── /api/*   # Server-side API routes
+```
+
+## Tech Stack
+
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| [React Router](https://reactrouter.com/) | v8 | Full-stack framework with SSR |
+| [React](https://react.dev/) | 19 | UI library |
+| [Tailwind CSS](https://tailwindcss.com/) | v4 | Styling |
+| [Vite](https://vite.dev/) | 8 | Build tool |
+| [TypeScript](https://www.typescriptlang.org/) | 5.9 | Type safety |
+| [Cloudflare Workers](https://workers.cloudflare.com/) | - | Serverless hosting |
+| [Octokit](https://github.com/octokit/octokit.js) | 5.x | GitHub API client |
+
+## Prerequisites
+
+- [Node.js](https://nodejs.org/) >= 20
+- [pnpm](https://pnpm.io/) >= 9
+- [Cloudflare account](https://dash.cloudflare.com/sign-up) (for deployment)
+- GitHub Personal Access Token with `public_repo` scope
 
 ## Getting Started
 
-Outside of this repo, you can start a new project with this template using [C3](https://developers.cloudflare.com/pages/get-started/c3/) (the `create-cloudflare` CLI):
+### 1. Clone the repository
 
 ```bash
-npm create cloudflare@latest -- --template=cloudflare/templates/react-router-starter-template
+git clone https://github.com/Z4ee/pipsi-web.git
+cd pipsi-web
 ```
 
-A live public deployment of this template is available at [https://react-router-starter-template.templates.workers.dev](https://react-router-starter-template.templates.workers.dev)
-
-### Installation
-
-Install the dependencies:
+### 2. Install dependencies
 
 ```bash
-npm install
+pnpm install
 ```
 
-### Development
+### 3. Set up environment
 
-Start the development server with HMR:
+Create a `.env.local` file in the root directory:
 
 ```bash
-npm run dev
+GITHUB_TOKEN=your_github_token_here
 ```
 
-Your application will be available at `http://localhost:5173`.
+> [!TIP]
+> Create a GitHub token at [Settings > Developer settings > Personal access tokens > Tokens (classic)](https://github.com/settings/tokens). Only the `public_repo` scope is needed.
 
-## Typegen
-
-Generate types for your Cloudflare bindings in `wrangler.json`:
-
-```sh
-npm run typegen
-```
-
-## Building for Production
-
-Create a production build:
+### 4. Start development server
 
 ```bash
-npm run build
+pnpm dev
 ```
 
-## Previewing the Production Build
+Open [http://localhost:5173](http://localhost:5173) in your browser.
 
-Preview the production build locally:
+## Commands
 
-```bash
-npm run preview
-```
+| Command | Description |
+|---------|-------------|
+| `pnpm dev` | Start development server with HMR |
+| `pnpm build` | Create production build |
+| `pnpm typecheck` | Generate types and run TypeScript check |
+| `pnpm deploy` | Deploy to Cloudflare Workers |
+| `pnpm preview` | Build and preview production locally |
 
 ## Deployment
 
-If you don't have a Cloudflare account, [create one here](https://dash.cloudflare.com/sign-up)! Go to your [Workers dashboard](https://dash.cloudflare.com/?to=%2F%3Aaccount%2Fworkers-and-pages) to see your [free custom Cloudflare Workers subdomain](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) on `*.workers.dev`.
+### Deploy to Cloudflare Workers
 
-Once that's done, you can build your app:
+1. Build the project:
 
-```sh
-npm run build
+   ```bash
+   pnpm build
+   ```
+
+2. Set your GitHub token as a secret:
+
+   ```bash
+   wrangler secret put GITHUB_TOKEN
+   ```
+
+3. Deploy:
+
+   ```bash
+   pnpm deploy
+   ```
+
+Your app will be available at `https://pipsi-web.<your-subdomain>.workers.dev`.
+
+## Architecture
+
+### API Routes
+
+The `/api/releases` endpoint proxies GitHub API requests with authentication:
+
+```
+GET /api/releases?owner=Z4ee&repo=Pipsi-HSR-Releases&perPage=5&page=1
 ```
 
-And deploy it:
+This avoids rate limiting by using authenticated requests (higher rate limits) instead of unauthenticated calls.
 
-```sh
-npm run deploy
-```
+### Error Handling
 
-To deploy a preview URL:
+Custom neobrutalism error pages:
 
-```sh
-npx wrangler versions upload
-```
+| Status | Background | Message |
+|--------|------------|---------|
+| 404 | Pink | Page Not Found |
+| 500 | Orange | Something Went Wrong |
 
-You can then promote a version to production after verification or roll it out progressively.
+## Adding New Release Pages
 
-```sh
-npx wrangler versions deploy
-```
+1. Add route in `app/routes.ts`:
+
+   ```ts
+   route("newgame", "routes/newgame.tsx"),
+   ```
+
+2. Create `app/routes/newgame.tsx` using the existing pattern
+
+3. Update owner, repo, title, description, and colors
 
 ## Styling
 
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
+This project uses a **neobrutalism** design system with:
+
+- Thick borders: `border-4 border-nb-black`
+- Offset shadows: `shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]`
+- Hover effects: Translate + shadow reduction
+- Bold colors: `nb-yellow`, `nb-pink`, `nb-blue`, `nb-green`, `nb-orange`, `nb-purple`
+
+Custom colors are defined in `app/app.css`.
 
 ---
 
-Built with ❤️ using React Router.
+Built with React Router and deployed on Cloudflare Workers.
